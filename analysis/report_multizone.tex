@@ -1,0 +1,636 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[top=1.8cm,bottom=1.8cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{upgreek}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{mdframed}
+\usepackage[compact]{titlesec}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\pretocmd{\section}{\needspace{8\baselineskip}}{}{}
+\usepackage[titles]{tocloft}
+\setlength{\cftsecnumwidth}{1.8em}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\hypersetup{pdftitle={Bayesian Structural Parameter Identification - Multi-zone beam},
+            pdfauthor={Sailesh K C}}
+
+% --- look and feel (Meeting 5 style) -----------------------------------------
+\definecolor{boxgrey}{gray}{0.94}
+\newmdenv[backgroundcolor=boxgrey,linewidth=0pt,
+          innertopmargin=6pt,innerbottommargin=6pt,
+          innerleftmargin=8pt,innerrightmargin=8pt,
+          skipabove=8pt,skipbelow=6pt,nobreak=true]{analysis}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=4pt}
+\setlist[itemize]{topsep=2pt,itemsep=1pt,parsep=0pt,leftmargin=1.3em,before=\raggedright}
+\setlist[enumerate]{topsep=2pt,itemsep=1pt,parsep=0pt,leftmargin=1.5em}
+\graphicspath{{figures/}}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.08}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+
+% --- helpers ------------------------------------------------------------------
+\newcommand{\codeus}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{{\ttfamily\small\let\_\codeus #1}}
+\newcommand{\head}[1]{\par\needspace{5\baselineskip}\smallskip\textbf{#1}\par}
+\newcommand{\um}{\,\upmu\mathrm{m}}
+\newcommand{\nm}{\,\mathrm{nm}}
+% Include a figure if it exists; otherwise show a labelled placeholder box.
+\newcommand{\figorplaceholder}[2]{%
+  \IfFileExists{figures/#2}{\includegraphics[width=#1]{#2}}{%
+    \fbox{\parbox[c][4cm][c]{0.7\linewidth}{\centering\small
+      Figure file missing: \texttt{figures/\detokenize{#2}}}}}}
+
+\setcounter{tocdepth}{1}
+
+\title{\vspace{-1.6cm}Bayesian Structural Parameter Identification\\[4pt]
+       \large Multi-zone beam --- results of the cleaned code\\[1pt]
+       \normalsize (repository \texttt{stiffness\_identification}, branch \texttt{refactor/shared\_core})}
+\author{Sailesh K C}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+
+{\small\tableofcontents}
+
+\textbf{Question.} Does the cleaned pipeline identify one stiffness factor
+$\alpha_k = E_k/E_{\mathrm{ref}}$ \emph{per zone} on a beam with three zones, for one
+specimen and for a population of 1000 specimens, and what does each method cost?
+
+% =============================================================================
+\section{Model and code}
+\label{sec:model}
+
+\head{Model}
+\begin{itemize}
+\item Cantilever $1.0 \times 0.1$\,m, plane stress, thickness 1\,m, $\nu = 0.29$.
+      Mesh: 20 nodes, 18 linear triangles, 6 per zone, one element row through the
+      depth. Left edge clamped; line load 1000\,N/m on the right edge (100\,N).
+\item Three zones of $1/3$\,m. Prescribed stiffness
+      $E = 206.9 / 180.0 / 150.0$\,GPa, i.e.\ $\alpha = 1.000 / 0.870 / 0.725$.
+\item 9 displacement sensors on the mid-line, every $1/9$\,m; noise $\sigma$ is
+      2\,\% of the undamaged tip value.
+\item Inference starts from $E_{\mathrm{ref}} = 206.9$\,GPa in every zone with a
+      uniform prior $\alpha_k \in [0.2,\,2.0]$ (41--414\,GPa). The prescribed $E$ is
+      only used to create the measurement.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{S1_model_setup.png}
+\caption{The 3-zone beam drawn from the mesh: zones, prescribed $E$, supports, the
+two load cases and the sensors.}
+\label{fig:model}
+\end{figure}
+
+\head{Code}
+\begin{itemize}
+\item One runner for every stage: \code{python run\_case.py <case> <stage>} with
+      stages \code{check}, \code{phase1}, \code{population}, \code{infer},
+      \code{hermite}, \code{surrogate}, \code{hierarchical}.
+\item One likelihood evaluation sets $E$ in all three zones, runs \emph{one} Kratos
+      solve of the whole beam and reads all 9 sensors:
+      \[ \log p(\hat{\mathbf u}\mid\bm\alpha) = -\frac{1}{2\sigma^2}
+         \sum_{i=1}^{9}\big(\hat u_i - u_i(\alpha_1,\alpha_2,\alpha_3)\big)^2 + \text{const}. \]
+\item SMC: 1000 particles, 3 evaluations per particle per tempering level, so
+      $n_{\text{solves}} = 1000\,(1 + 3\,(L-1))$ for $L$ tempering values.
+\item Analysis scripts and figures: \code{analysis/}. They read the stored results
+      only; no Kratos is needed. A beam-theory model (\code{beam\_theory.py}, within
+      about 2\,\% of Kratos away from the ends) serves as a hand check.
+\end{itemize}
+
+% =============================================================================
+\section{Single realisation: bending}
+\label{sec:bending}
+
+\head{Setup}
+\begin{itemize}
+\item Case \code{beam\_3\_zones}: tip-loaded cantilever, $u_y$ sensors,
+      $\sigma = 3.78\times10^{-8}$\,m. One noisy measurement, three unknowns.
+\end{itemize}
+
+\head{Results}
+\begin{table}[htbp]
+\centering\small
+\caption{Bending, one specimen. $E_{\mathrm{ref}}=206.9$\,GPa; 5 tempering values,
+13,000 Kratos solves.}
+\label{tab:bending}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Zone & Prescribed $E$ & Mean $\alpha$ & SD $\alpha$ & Mean $E$ [GPa] & 95\,\% interval [GPa] \\
+\midrule
+1 & 206.9 & 0.996936 & 0.057583 & 206.2661 & 185.0 -- 230.1 \\
+2 & 180.0 & 0.953173 & 0.259965 & 197.2116 & 135.0 -- 344.1 \\
+3 & 150.0 & 0.958283 & 0.448667 & 198.2687 &  58.6 -- 387.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Zone 1 identified, zones 2 and 3 not.} The zone 3 interval covers
+      nearly the whole prior (41--414\,GPa); the uniform prior itself has SD $0.52$
+      in $\alpha$. The truth lies inside every 95\,\% interval: the posterior is
+      honest, it just says that the data do not know zone 3.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{W1_load_path.png}
+\caption{Left: bending moment $M(x)=F(L-x)$ against the constant axial force.
+Right: share of the tip displacement produced by each zone, $70.4/25.9/3.7\,\%$ in
+bending against $33.3\,\%$ each in axial loading.}
+\label{fig:loadpath}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{W2_detectability.png}
+\caption{Combined signal of the 9 sensors when one zone loses stiffness. A
+$3\sigma$ signal needs $5.0/14.0/58.5\,\%$ loss in bending and
+$7.0/8.5/13.5\,\%$ in axial loading. The planted damage gives $2.9\sigma$ (zone 2)
+and $0.8\sigma$ (zone 3) in bending, $5.0\sigma$ and $7.4\sigma$ in axial loading.}
+\label{fig:detect}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{0.8\textwidth}{W3_same_readings.png}
+\caption{Three bending posterior particles, e.g.\ $\bm\alpha=(0.96,\,1.67,\,0.22)$,
+predict readings within $2.9$--$3.3\sigma$ of the true beam in total; the noise in
+this run alone is $2.6\sigma$.}
+\label{fig:samereadings}
+\end{figure}
+
+\begin{analysis}
+\textbf{Why bending fails.}
+\begin{itemize}
+\item The moment vanishes at the free end, so zone 3 barely bends. It still moves the
+      most, but almost all of that movement is carried along by zones 1 and 2:
+      its own share of the tip deflection is $3.7\,\%$, below $2\sigma$.
+\item Displacement sensors integrate the curvature twice, so every reading is
+      dominated by the root zone. Neighbouring zones trade off
+      ($\rho_{12} = -0.81$).
+\item Linearised, the 9 sensors carry information of strength $67.5/7.5/1.3$
+      (singular values of $\mathbf J/\sigma$); the weakest direction is $96\,\%$
+      zone 3. In effect about two usable pieces of information.
+\item This is an experiment-design limit, not a sampler error. Strictly the case is
+      a tip-loaded cantilever, not pure bending (constant moment).
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Single realisation: axial}
+\label{sec:axial}
+
+\head{Setup}
+\begin{itemize}
+\item Case \code{beam\_3\_zones\_axial}: same mesh, zones and sensors, load along
+      the axis, $u_x$ sensors, $\sigma = 1.04\times10^{-10}$\,m.
+\item The beam acts as three springs in series: every zone carries the same 100\,N,
+      so $u_x(x)$ is piecewise linear with slope $\propto 1/E_k$ in zone $k$ and
+      every zone contributes a third of the tip displacement.
+\end{itemize}
+
+\head{Results}
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{M1a_data.png}
+\caption{Measured readings for both load cases: noise-free Kratos response, beam
+theory and the noisy measurement $\hat u \pm \sigma$.}
+\label{fig:data}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{M1c_posteriors.png}
+\caption{SMC posteriors per zone (bars), the linearised beam-theory Gaussian (line)
+and the flat prior (dotted). Top: bending; bottom: axial.}
+\label{fig:posteriors}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Axial, one specimen. $E_{\mathrm{ref}}=206.9$\,GPa; 6 tempering values,
+16,000 Kratos solves.}
+\label{tab:axial}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Zone & Prescribed $E$ & Mean $\alpha$ & SD $\alpha$ & Mean $E$ [GPa] & SD $E$ [GPa] & Error \\
+\midrule
+1 & 206.9 & 1.002888 & 0.051134 & 207.4975 & 10.5795 & $+0.29\,\%$ \\
+2 & 180.0 & 0.875148 & 0.061936 & 181.0681 & 12.8146 & $+0.59\,\%$ \\
+3 & 150.0 & 0.721401 & 0.039261 & 149.2579 &  8.1231 & $-0.49\,\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{0.62\textwidth}{M1d_tradeoff.png}
+\caption{Zone-against-zone posterior particles. Neighbours trade off in both load
+cases ($\rho_{12}\approx-0.8$); in bending the trade-off reaches the prior bound.}
+\label{fig:tradeoff}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Sensor layout, axial case: beam-theory estimate of the posterior SD of $E$
+(linearised, same $\sigma$). Not a Kratos run.}
+\label{tab:sensors}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Layout & Zone 1 [GPa] & Zone 2 [GPa] & Zone 3 [GPa] \\
+\midrule
+3 sensors at the zone ends     & 13.3 & 14.2 &  9.9 \\
+3 sensors at the zone middles  & 26.6 & 45.0 & 41.9 \\
+9 sensors (used)               &  9.4 & 11.3 &  8.6 \\
+18 sensors                     &  6.8 &  8.4 &  6.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{analysis}
+\textbf{Axial single realisation.}
+\begin{itemize}
+\item All three zones recovered within $0.6\,\%$ and $0.1$ posterior SD; the
+      $28\,\%$ loss in zone 3 is detected (interval ends at 167\,GPa).
+\item Beam-theory check: linearised SDs $0.045/0.054/0.042$ against SMC
+      $0.051/0.062/0.039$; correlations $-0.77/+0.16/-0.60$ against
+      $-0.80/+0.23/-0.61$.
+\item The axial bar is chosen as a test bed: one specimen is identifiable, so
+      differences between the population methods below are differences of method.
+\item Three well-placed sensors would also work ($\approx30\,\%$ wider); nine avoid
+      depending on the zone boundaries and leave six readings to check the fit.
+\item Displacements are nanometres ($\approx 6\nm$ at the tip). The relative noise
+      is what matters for the method; a real test needs a larger load or strain
+      gauges.
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Population: mean-only}
+\label{sec:meanonly}
+
+\head{Setup}
+\begin{itemize}
+\item Stage \code{population}: 1000 specimens, $\alpha_k \sim
+      \mathcal N(\alpha_{k,\text{true}},\,0.1^2)$ per zone, one Kratos solve each, plus
+      sensor noise (\code{population\_samples.csv}).
+\item The 1000 readings are averaged sensor by sensor into one
+      \code{measured\_data.csv}; stage \code{infer} then fits one beam to it. All
+      inference inputs are identical to Section~\ref{sec:axial}; only the data
+      differ.
+\end{itemize}
+
+\head{Results}
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{0.78\textwidth}{P2_averaged_readings.png}
+\caption{1000 reading curves (every fifth shown) and the one averaged curve the
+inference sees, with the $\sigma$ the likelihood assumes.}
+\label{fig:averaged}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{P1_population_vs_posterior.png}
+\caption{The 1000 specimens' $E$ per zone against the mean-only posterior. The
+posterior sits at the harmonic mean and is far narrower than the population.}
+\label{fig:meanonly}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Mean-only, axial. Realised population of the 1000 specimens against the
+posterior. $E$ in GPa; 16,000 Kratos solves for the inference, 1000 to create the
+specimens.}
+\label{tab:meanonly}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Zone & Realised mean & Realised SD & Harmonic mean & Mean-only $E$ & vs.\ harmonic \\
+\midrule
+1 & 207.1297 & 21.0705 & 204.9554 & $206.0149 \pm 9.6266$ & $+0.52\,\%$ \\
+2 & 179.8187 & 20.2785 & 177.4812 & $178.7514 \pm 11.5702$ & $+0.71\,\%$ \\
+3 & 150.0870 & 20.6628 & 147.1652 & $146.8566 \pm 7.5694$ & $-0.21\,\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{analysis}
+\textbf{Mean-only.}
+\begin{itemize}
+\item Same inference as one specimen, applied to averaged data. Since $u \propto
+      1/E$, averaging readings averages $1/E$: the result is an effective stiffness
+      at the harmonic mean, as in the one-zone case.
+\item \textbf{No spread.} The population SD (about 21\,GPa) never enters the
+      likelihood; the $\pm$ is single-specimen inference uncertainty.
+\item \textbf{The noise level is a choice.} The average has noise
+      $\sigma/\sqrt{1000} = 3.3\times10^{-12}$\,m, but the likelihood uses
+      $\sigma = 1.04\times10^{-10}$\,m. With the smaller value the posterior would
+      shrink to about $\pm0.3$\,GPa around the harmonic mean.
+\item The bending version (\code{beam\_3\_zones\_population}) fails in zone 3
+      again: $226.6 \pm 106.0$\,GPa.
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Population: Gauss--Hermite check}
+\label{sec:gh}
+
+\head{Setup}
+\begin{itemize}
+\item Stage \code{hermite} (\code{core/gauss\_hermite.py}). The population is
+      \emph{given}: $\mu$ = prescribed $\alpha$, SD $0.1$. Per zone the points
+      $\mu-\sqrt3\,\sigma_\alpha,\ \mu,\ \mu+\sqrt3\,\sigma_\alpha$ with weights
+      $\tfrac16,\tfrac23,\tfrac16$, the other zones at their mean. The centre is
+      shared: $1 + 2\times3 = 7$ beams.
+\item Noise-free readings (7 solves), one full 3-zone SMC inversion per beam
+      ($7 \times 16{,}000$ solves). Zone $k$ combines its own three results:
+      $\bar E = \sum w_j E_j$, $s_E = \sqrt{\sum w_j (E_j-\bar E)^2}$.
+\end{itemize}
+
+\head{Results}
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{H1_quadrature_points.png}
+\caption{The three weighted beams per zone on the assumed population curve.}
+\label{fig:ghpoints}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{H2_inversions.png}
+\caption{$E$ returned by each inversion against $E$ given. Circles: this zone moved;
+crosses: another zone moved (cross-talk at most 3.0\,GPa).}
+\label{fig:ghinv}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Gauss--Hermite check against the given population. $E$ in GPa;
+112,000 Kratos solves for the inference.}
+\label{tab:gh}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Zone & Given mean & Recovered mean & Given SD & Recovered SD & Cross-talk \\
+\midrule
+1 & 206.9 & 206.1490 & 20.69 & 21.2834 & 2.4 \\
+2 & 180.0 & 182.3130 & 20.69 & 20.6964 & 3.0 \\
+3 & 150.0 & 149.8538 & 20.69 & 20.6087 & 1.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{analysis}
+\textbf{Gauss--Hermite.}
+\begin{itemize}
+\item \textbf{A validation, not an inference.} The answer $(\mu,\sigma)$ builds the
+      test beams, so the run checks that the inversion returns what it was given; the
+      1000 specimens are not used. It shows that the 3-zone inversion is accurate
+      for soft and stiff beams (within about 2\,GPa) and that the zones barely
+      disturb each other.
+\item The recovered SD is close to $\sigma$ largely by construction: if each
+      inversion returns its input, the weighted SD of the three points is $\sigma$.
+\item Even on noise-free data the centre beam returns $183.8$\,GPa in zone 2
+      ($+3.8$): the $E$ posterior is skewed ($u \propto 1/E$) and 1000 particles
+      scatter. This sets zone 2's mean $1.3\,\%$ high.
+\item Three one-zone checks sharing the centre inversion; assumes the zones do not
+      interact (a full $3^3$ grid would be 27 inversions). Cost grows as $2n+1$
+      inversions for $n$ zones.
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Additive surrogate}
+\label{sec:surrogate}
+
+\head{Setup}
+\begin{itemize}
+\item The hierarchical step needs the readings at 343 points for each of the 1000
+      specimens; with Kratos that is hundreds of thousands of solves.
+\item The one-zone surrogate was one curve, $E\rightarrow u$. With three zones a
+      full $9\times9\times9$ grid needs 729 solves. Instead
+      \[ \mathbf u(\bm\alpha) \approx \mathbf u(\mathbf c)
+         + \sum_{k} \mathbf d_k(\alpha_k)
+         + \sum_{\text{neighbours } (i,j)} \mathbf f_{ij}(\alpha_i,\alpha_j), \]
+      with $\mathbf c$ the anchor (the mean-only result, never the truth), one GP
+      curve $\mathbf d_k$ per zone from 9 solves with only zone $k$ moved, and a 2-D
+      GP correction $\mathbf f_{ij}$ per neighbouring pair from a $5\times5$ grid.
+\item Range $\mathbf c \pm 0.45$ per zone; the surrogate never extrapolates.
+      Check: 30 full Kratos runs with all zones moved; gate $0.05\sigma$.
+\item Code: \code{core/build\_surrogate.py}, \code{core/additive\_surrogate.py}.
+\end{itemize}
+
+\head{Results}
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{U1_design.png}
+\caption{Where the 90 Kratos runs went: one line per zone, a coarse grid per
+neighbouring pair, and 30 check runs.}
+\label{fig:design}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{0.95\textwidth}{U2_interaction.png}
+\caption{Interaction of neighbouring zones taken directly from the Kratos pair runs:
+what the sum of the single-zone changes misses, worst sensor, in units of $\sigma$.}
+\label{fig:interaction}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{0.8\textwidth}{U3_check.png}
+\caption{Surrogate error in the 30 check runs per sensor against the gate.}
+\label{fig:check}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Surrogate versions and cost.}
+\label{tab:surrogate}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Version & Kratos solves & Worst error & Gate $0.05\sigma$ \\
+\midrule
+Full $9^3$ grid (not built)      & 729 & --- & --- \\
+Curves only (1 base $+$ $3\times9$) & 28  & $0.065\sigma$ & fail \\
+$+$ pair corrections ($2\times16$)  & 60  & $0.028\sigma$ & pass \\
+$+$ 30 check runs                   & 90  & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{analysis}
+\textbf{Additive surrogate.}
+\begin{itemize}
+\item For an ideal bar the curves alone are exact. In the 2-D model neighbouring zones
+      interact slightly at their shared boundary: up to $0.048\sigma$ (zones 1+2) and
+      $0.114\sigma$ (zones 2+3, both very soft). Pair corrections bring the worst
+      check error to $0.028\sigma$, largest at the loaded end.
+\item Curves grow linearly with the number of zones; pairs grow with the number of
+      neighbours (up to 8 per zone in a plate). A statically indeterminate structure
+      may need higher-order corrections.
+\item The anchor comes from the mean-only run, so the hierarchical step depends on
+      it. The check covers 30 points, not the whole box.
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Hierarchical population inference}
+\label{sec:hierarchical}
+
+\head{Setup}
+\begin{itemize}
+\item Stage \code{hierarchical} (\code{core/hierarchical.py}). Population model
+      $\alpha_k \sim \mathcal N(\mu_k,\,s_k^2)$, independent zones, truncated to the
+      surrogate range: six unknowns. Data: the 1000 noisy specimens.
+\item Each specimen's own $\bm\alpha$ is integrated out,
+      $p(\hat{\mathbf u}_i\mid\bm\eta) = \int p(\hat{\mathbf u}_i\mid\bm\alpha)\,
+      p(\bm\alpha\mid\bm\eta)\,\mathrm d\bm\alpha$:
+      surrogate best fit per specimen (Gauss--Newton), local Gaussian from the
+      curvature, $7\times7\times7 = 343$ Gauss--Hermite points on it. The table of
+      $p(\hat{\mathbf u}_i\mid\bm\alpha)$ is computed once; the sampler only
+      reweights it.
+\item Priors: $\mu_k$ uniform over the surrogate range, $s_k \in [0.01,\,0.3]$.
+      SMC with a robust tempering step (bisection on $\log \mathrm dq$): the
+      likelihood over 1000 specimens is so sharp that the default root search jumps
+      from the prior straight to $q=1$.
+\end{itemize}
+
+\head{Results}
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{Q1_population_posterior.png}
+\caption{Posterior of the six population parameters against the realised
+population of the 1000 specimens (dashed).}
+\label{fig:hier}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hierarchical result against the realised population. 11 tempering values,
+31,000 likelihood calls, 0 Kratos solves while sampling.}
+\label{tab:hier}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Parameter & Posterior $\alpha$ & Posterior [GPa] & Realised [GPa] & Error & Error / SD \\
+\midrule
+$\mu_1$ & $1.00249 \pm 0.00380$ & $207.42 \pm 0.79$ & 207.13 & $+0.14\,\%$ & $+0.36$ \\
+$s_1$   & $0.10360 \pm 0.00320$ & $21.44 \pm 0.66$  & 21.07  & $+1.73\,\%$ & $+0.55$ \\
+$\mu_2$ & $0.86662 \pm 0.00390$ & $179.30 \pm 0.81$ & 179.82 & $-0.29\,\%$ & $-0.64$ \\
+$s_2$   & $0.09728 \pm 0.00280$ & $20.13 \pm 0.58$  & 20.28  & $-0.74\,\%$ & $-0.26$ \\
+$\mu_3$ & $0.72676 \pm 0.00370$ & $150.37 \pm 0.76$ & 150.09 & $+0.19\,\%$ & $+0.37$ \\
+$s_3$   & $0.09871 \pm 0.00272$ & $20.42 \pm 0.56$  & 20.66  & $-1.16\,\%$ & $-0.43$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{0.72\textwidth}{Q2_spread.png}
+\caption{Spread of $E$: SD of the 1000 per-specimen best fits, hierarchical
+$\sigma_E$, and the realised population SD.}
+\label{fig:spread}
+\end{figure}
+
+\begin{analysis}
+\textbf{Hierarchical inference.}
+\begin{itemize}
+\item All six parameters inside their 95\,\% intervals, within $0.3\,\%$ (means) and
+      $1.7\,\%$ (spreads) of the realised population, with 90 Kratos solves in total.
+\item Fitting each specimen and taking the SD overestimates the spread
+      ($23.7/22.9/22.3$ against $21.1/20.3/20.7$\,GPa) because it includes the
+      fitting uncertainty ($10.0/11.8/7.9$\,GPa per specimen). The hierarchical model
+      separates the two, the multi-zone version of the Meeting~5 pooling argument.
+\item $\pm0.8$\,GPa is the uncertainty of the population mean from 1000 specimens,
+      not of one specimen ($\approx\pm10$\,GPa).
+\item Truncation: $3.4\,\%$ of the integration points and 3 of 1000 best fits lie at
+      or beyond the surrogate range.
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Comparison}
+\label{sec:comparison}
+
+\begin{table}[htbp]
+\centering\small
+\caption{All multi-zone runs. Mean $E$ (SD $E$) in GPa per zone,
+$E_{\mathrm{ref}}=206.9$\,GPa. Solve counts are Kratos solves for the inference only.}
+\label{tab:all}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Stage / method & Zone 1 & Zone 2 & Zone 3 & Kratos solves \\
+\midrule
+Prescribed stiffness & 206.9 & 180.0 & 150.0 & --- \\
+Population: realised (1000) & 207.13 (21.07) & 179.82 (20.28) & 150.09 (20.66) & --- \\
+Population: harmonic mean & 204.96 & 177.48 & 147.17 & --- \\
+\midrule
+One specimen, bending$^{a}$      & 206.27 (11.91) & 197.21 (53.79) & 198.27 (92.83) & 13,000 \\
+One specimen, axial$^{a}$        & 207.50 (10.58) & 181.07 (12.81) & 149.26 (8.12)  & 16,000 \\
+\midrule
+Mean-only, bending$^{a}$         & 206.91 (12.36) & 181.07 (45.61) & 226.59 (106.01) & 13,000 \\
+Mean-only, axial$^{a}$           & 206.01 (9.63)  & 178.75 (11.57) & 146.86 (7.57)   & 16,000 \\
+Gauss--Hermite check, axial$^{b}$ & 206.15 (21.28) & 182.31 (20.70) & 149.85 (20.61)  & 112,000 \\
+Hierarchical surrogate, axial$^{b}$ & 207.42 (21.44) & 179.30 (20.13) & 150.37 (20.42) & 90$^{c}$ \\
+\bottomrule
+\end{tabular}%
+}
+
+\vspace{3pt}
+\parbox{\textwidth}{\footnotesize
+$^{a}$\,SD is posterior uncertainty about one (effective) stiffness, not a population SD.\quad
+$^{b}$\,SD is the recovered population SD.\\
+$^{c}$\,1 base $+$ 27 single-zone $+$ 32 pair training $+$ 30 check solves; 0 while sampling.
+All population cases also need 1000 solves to create the specimens.}
+\end{table}
+
+\begin{analysis}
+\textbf{Where this leaves us.}
+\begin{itemize}
+\item The pipeline identifies three zones per specimen when the experiment carries
+      information on each zone (axial), and fails honestly when it does not
+      (bending, zones 2--3).
+\item For a population, only the hierarchical surrogate \emph{infers} mean and
+      spread per zone; it is also the cheapest (90 solves against 16,000 and
+      112,000).
+\item Open points:
+  \begin{itemize}
+  \item Identifiability in bending: more or local sensors (strain), lower noise,
+        or a second load case.
+  \item Surrogate: dependence on the mean-only anchor, truncation at the box edge,
+        check coverage, and growth of pair corrections with more zones or a plate.
+  \item More zones need more information: a beam-theory estimate for 15 axial
+        zones gives about 52--88\,GPa per zone with 15--90 sensors at the same
+        noise.
+  \item Gradient-enhanced surrogate (Meeting~6) not yet used in the multi-zone case,
+        where the saving was expected.
+  \item Coarse mesh and deliberate inverse crime; the high-fidelity step is still to
+        come.
+  \end{itemize}
+\end{itemize}
+\end{analysis}
+
+\end{document}

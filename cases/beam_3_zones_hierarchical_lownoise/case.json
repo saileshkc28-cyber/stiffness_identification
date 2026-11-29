@@ -1,0 +1,37 @@
+{
+    "noise_percent": 0.2,
+    "population": {
+        "n_samples": 1000,
+        "alpha_std": 0.1,
+        "seed": 20260802
+    },
+    "surrogate": {
+        "anchor": [0.990, 0.863, 0.705],
+        "half_width": 0.45,
+        "alpha_floor": 0.2,
+        "points_per_zone": 9,
+        "pairs": "neighbours",
+        "points_per_pair_axis": 5,
+        "n_check": 30,
+        "max_error_over_sigma": 0.05,
+        "gp_jitter": 1e-10,
+        "n_restarts": 8,
+        "seed": 20260911
+    },
+    "hierarchical": {
+        "observations_file": "../damaged_system/population_samples.csv",
+        "nodes_per_zone": 7,
+        "widen": 1.0,
+        "sd_prior": [0.01, 0.3],
+        "sampler": {
+            "python_module": "smc_acs_robust_sampler",
+            "Parameters": {
+                "n_particles": 1000,
+                "p": 1,
+                "burn": 2,
+                "target_cov": 1.5,
+                "random_seed": 20260802
+            }
+        }
+    }
+}

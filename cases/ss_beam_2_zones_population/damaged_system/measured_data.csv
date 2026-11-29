@@ -1,0 +1,4 @@
+#,type,name,location_0,location_1,location_2,value
+1,displacement_sensor,disp_y_x1,1.0,0.0,0.0,-1.4083469573941338e-03
+2,displacement_sensor,disp_y_x2,2.0,0.0,0.0,-2.1447836586425983e-03
+3,displacement_sensor,disp_y_x3,3.0,0.0,0.0,-1.6460155733799356e-03

@@ -1,0 +1,398 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[top=1.8cm,bottom=1.8cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{upgreek}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{mdframed}
+\usepackage[compact]{titlesec}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\pretocmd{\section}{\needspace{8\baselineskip}}{}{}
+\usepackage[titles]{tocloft}
+\setlength{\cftsecnumwidth}{1.8em}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\hypersetup{pdftitle={Bayesian Structural Parameter Identification - Bending vs axial},
+            pdfauthor={Sailesh K C}}
+
+% --- look and feel (Meeting 5 style) -----------------------------------------
+\definecolor{boxgrey}{gray}{0.94}
+\newmdenv[backgroundcolor=boxgrey,linewidth=0pt,
+          innertopmargin=6pt,innerbottommargin=6pt,
+          innerleftmargin=8pt,innerrightmargin=8pt,
+          skipabove=8pt,skipbelow=6pt,nobreak=true]{analysis}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=4pt}
+\setlist[itemize]{topsep=2pt,itemsep=1pt,parsep=0pt,leftmargin=1.3em,before=\raggedright}
+\setlist[enumerate]{topsep=2pt,itemsep=1pt,parsep=0pt,leftmargin=1.5em}
+\graphicspath{{figures/}}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\arraystretch}{1.08}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+
+% --- helpers ------------------------------------------------------------------
+\newcommand{\codeus}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{{\ttfamily\small\let\_\codeus #1}}
+\newcommand{\head}[1]{\par\needspace{5\baselineskip}\smallskip\textbf{#1}\par}
+\newcommand{\um}{\,\upmu\mathrm{m}}
+\newcommand{\nm}{\,\mathrm{nm}}
+% Include a figure if it exists; otherwise show a labelled placeholder box.
+\newcommand{\figorplaceholder}[2]{%
+  \IfFileExists{figures/#2}{\includegraphics[width=#1]{#2}}{%
+    \fbox{\parbox[c][4cm][c]{0.7\linewidth}{\centering\small
+      Figure file missing: \texttt{figures/\detokenize{#2}}}}}}
+
+\setcounter{tocdepth}{1}
+
+\title{\vspace{-1.6cm}Bayesian Structural Parameter Identification\\[4pt]
+       \large Multi-zone beam --- why bending failed and axial loading works\\[1pt]
+       \normalsize (repository \texttt{stiffness\_identification}, branch \texttt{refactor/shared\_core})}
+\author{Sailesh K C}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+
+{\small\tableofcontents}
+
+\textbf{Question.} Why could the tip-loaded cantilever not identify the stiffness of
+zones 2 and 3, why does an axial load identify all three, and what role does
+free-body (statics) reasoning play in the analysis?
+
+% =============================================================================
+\section{Model}
+\label{sec:model}
+
+\begin{itemize}
+\item Cantilever $1.0 \times 0.1$\,m, plane stress, 18 linear triangles, three zones
+      of $1/3$\,m. Prescribed $E = 206.9 / 180.0 / 150.0$\,GPa, i.e.\
+      $\alpha = 1.000 / 0.870 / 0.725$ with $\alpha_k = E_k / E_{\mathrm{ref}}$.
+\item 9 displacement sensors on the mid-line; noise $\sigma$ = 2\,\% of the undamaged
+      tip value. Uniform prior $\alpha_k \in [0.2,\,2.0]$, the same in every zone.
+\item Two load cases on the right edge, 100\,N in total: \emph{bending} (downward,
+      $u_y$ sensors, case \code{beam\_3\_zones}) and \emph{axial} (along the axis,
+      $u_x$ sensors, case \code{beam\_3\_zones\_axial}). Everything else is identical.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{S1_model_setup.png}
+\caption{The 3-zone beam drawn from the mesh: zones, prescribed $E$, supports, both
+load cases and the sensors.}
+\label{fig:model}
+\end{figure}
+
+% =============================================================================
+\section{Why the bending model failed}
+\label{sec:bending}
+
+\head{Results}
+\begin{table}[htbp]
+\centering\small
+\caption{Bending, one specimen. $E_{\mathrm{ref}}=206.9$\,GPa; 13,000 Kratos solves.}
+\label{tab:bending}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Zone & Prescribed $E$ & Mean $\alpha$ & SD $\alpha$ & Mean $E$ [GPa] & 95\,\% interval [GPa] \\
+\midrule
+1 & 206.9 & 0.996936 & 0.057583 & 206.2661 & 185.0 -- 230.1 \\
+2 & 180.0 & 0.953173 & 0.259965 & 197.2116 & 135.0 -- 344.1 \\
+3 & 150.0 & 0.958283 & 0.448667 & 198.2687 &  58.6 -- 387.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Zone 1 identified, zones 2 and 3 not.} The zone 3 interval covers nearly
+      the whole prior (41--414\,GPa); the uniform prior itself has SD $0.52$ in
+      $\alpha$. The truth lies inside every interval: the posterior honestly reports
+      that the data do not determine zone 3.
+\end{itemize}
+
+\head{Reason 1: the moment vanishes where zone 3 sits}
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{W1_load_path.png}
+\caption{Left: bending moment $M(x)=F(L-x)$ against the constant axial force. Right:
+share of the tip displacement produced by each zone.}
+\label{fig:loadpath}
+\end{figure}
+
+\begin{itemize}
+\item Curvature is $\kappa = M/(E_k I)$, so zone 3 near the free end barely bends.
+      Its own contribution to the tip deflection is proportional to
+      $\int_{\text{zone}}(L-x)^2\,\mathrm dx$, giving shares $19:7:1$ or
+      $70.4/25.9/3.7\,\%$.
+\item Zone 3 still has the largest deflection, but almost all of it is carried along
+      (translated and rotated) by zones 1 and 2. Only the $3.7\,\%$ it produces
+      itself depends on $E_3$, and that is below $2\sigma$.
+\end{itemize}
+
+\head{Reason 2: the damage signal is below the noise}
+\begin{figure}[htbp]
+\centering
+\figorplaceholder{\textwidth}{W2_detectability.png}
+\caption{Combined signal of the 9 sensors when one zone loses stiffness.}
+\label{fig:detect}
+\end{figure}
+
+\begin{itemize}
+\item A $3\sigma$ signal needs $5.0/14.0/58.5\,\%$ stiffness loss in zones 1/2/3.
+      The planted damage gives $2.9\sigma$ in zone 2 and $0.8\sigma$ in zone 3.
+\end{itemize}
+
+\head{Reason 3: very different beams give the same readings}
+\begin{itemize}
+\item $\bm\alpha=(0.96,\,1.67,\,0.22)$, with zone 3 at 46\,GPa and zone 2 stiffer
+      than new, predicts readings within $3.2\sigma$ of the true beam in total; the
+      noise in this run alone is $2.6\sigma$. The data cannot choose between them.
+\end{itemize}
+
+\begin{center}
+\figorplaceholder{0.8\textwidth}{W3_same_readings.png}
+\captionof{figure}{Three bending posterior particles against the true beam, readings
+in units of $\sigma$.}
+\label{fig:samereadings}
+\end{center}
+
+\begin{analysis}
+\textbf{Why bending fails.}
+\begin{itemize}
+\item The moment goes to zero at the free end, so zone 3 hardly bends and its
+      stiffness hardly changes any reading.
+\item Displacement sensors add up the curvature of every zone between the clamp and
+      the sensor, so every reading is dominated by the root zone; neighbouring zones
+      trade off ($\rho_{12}=-0.81$).
+\item The noise is fixed at 2\,\% of the tip value for every sensor, so the sensors
+      near the clamp read less than the noise (sensor 1: $0.87\sigma$).
+\item Linearised, the 9 sensors carry information of strength $67.5/7.5/1.3$
+      (singular values of $\mathbf J/\sigma$); the weakest direction is $96\,\%$
+      zone 3: in effect about two usable pieces of information for three unknowns.
+\item An experiment-design limit, not a sampler error. Strictly the case is a
+      tip-loaded cantilever, not pure bending (constant moment).
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Why the axial load works}
+\label{sec:axial}
+
+\head{Idea}
+\begin{itemize}
+\item Under an axial end load the beam acts as three springs in series. Every zone
+      carries the same force $N = F = 100$\,N, so
+      \[ u_x(x) = \sum_{k} \frac{N\,\ell_k(x)}{E_k A}, \]
+      where $\ell_k(x)$ is the length of zone $k$ between the clamp and $x$. The
+      curve is piecewise linear with slope $N/(E_k A)$ in zone $k$: each zone's
+      stiffness is visible as its own slope.
+\item Every zone contributes a third of the tip displacement, so none is hidden
+      behind another.
+\end{itemize}
+
+
+\begin{center}\small
+\captionof{table}{Axial, one specimen. $E_{\mathrm{ref}}=206.9$\,GPa; 16,000 Kratos solves.}
+\label{tab:axial}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Zone & Prescribed $E$ & Mean $\alpha$ & SD $\alpha$ & Mean $E$ [GPa] & SD $E$ [GPa] & Error \\
+\midrule
+1 & 206.9 & 1.002888 & 0.051134 & 207.4975 & 10.5795 & $+0.29\,\%$ \\
+2 & 180.0 & 0.875148 & 0.061936 & 181.0681 & 12.8146 & $+0.59\,\%$ \\
+3 & 150.0 & 0.721401 & 0.039261 & 149.2579 &  8.1231 & $-0.49\,\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\figorplaceholder{\textwidth}{M1a_data.png}
+\captionof{figure}{Measured readings for both load cases. In the axial case the softer zones 2
+and 3 show as steeper segments.}
+\label{fig:data}
+\end{center}
+
+\begin{center}
+\figorplaceholder{\textwidth}{M1b_sensitivity.png}
+\captionof{figure}{Signal from changing $\alpha_k$, in units of $\sigma$, per sensor
+(beam theory). Bending: zone 3 reaches at most $3.6\sigma$. Axial: every zone
+$10$--$30\sigma$.}
+\label{fig:sens}
+\end{center}
+
+\begin{center}
+\figorplaceholder{\textwidth}{M1c_posteriors.png}
+\captionof{figure}{SMC posteriors per zone (bars), linearised beam-theory Gaussian (line) and
+flat prior (dotted). Top: bending; bottom: axial.}
+\label{fig:posteriors}
+\end{center}
+
+\begin{analysis}
+\textbf{Why axial works.}
+\begin{itemize}
+\item Same force in every zone, so each zone adds its own stretch: the planted damage
+      gives $5.0\sigma$ (zone 2) and $7.4\sigma$ (zone 3) against $2.9\sigma$ and
+      $0.8\sigma$ in bending. A $3\sigma$ signal needs only $7.0/8.5/13.5\,\%$ loss.
+\item Information of strength $65/25/14$: all three directions are determined.
+\item All three zones recovered within $0.6\,\%$; the $28\,\%$ loss in zone 3 is
+      detected (its interval ends at 167\,GPa).
+\item Used as the test bed for the population methods: one specimen is identifiable,
+      so differences between methods are differences of method.
+\item Limits: neighbours still trade off ($\rho_{12} = -0.80$), the displacements
+      are nanometres ($\approx6\nm$ at the tip), and real structures are rarely
+      loaded purely axially.
+\end{itemize}
+\end{analysis}
+
+% =============================================================================
+\section{Free-body reasoning: what we used it for}
+\label{sec:fbd}
+
+\head{What the code does}
+\begin{itemize}
+\item The inference never splits the beam into free bodies. One likelihood evaluation
+      sets $E$ in all three zones at once, runs \emph{one} Kratos solve
+      $\mathbf K(\alpha_1,\alpha_2,\alpha_3)\,\mathbf u = \mathbf f$ of the whole beam
+      and reads all 9 sensors:
+      \[ \log p(\hat{\mathbf u}\mid\bm\alpha) = -\frac{1}{2\sigma^2}
+         \sum_{i=1}^{9}\big(\hat u_i - u_i(\alpha_1,\alpha_2,\alpha_3)\big)^2 + \text{const}. \]
+      The finite-element solve enforces equilibrium in every element, which is what a
+      free-body diagram does by hand, for any load or geometry.
+\item The zones are therefore handled together: each guess is scored as a whole.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Four guesses in the axial case, each one Kratos solve (from the surrogate
+check runs). Misfit $=(u_i-\hat u_i)/\sigma$; the score is the sum of squares.}
+\label{tab:guesses}
+\begin{tabular}{@{}llr@{}}
+\toprule
+$E_1 / E_2 / E_3$ [GPa] & Misfit per sensor [$\sigma$] & Score \\
+\midrule
+206.9 / 180.0 / 150.0 (truth) & $1.0,\ 0.9,\,-1.1,\,-0.1,\ 1.3,\,-1.1,\,-0.6,\ 0.6,\,-0.4$ & 6.7 \\
+236.5 / 164.9 / 158.5 & $0.3,\,-0.4,\,-3.0,\,-1.5,\ 0.5,\,-1.5,\,-1.3,\,-0.5,\,-2.1$ & 20 \\
+124.5 / 238.4 / 166.8 & $4.5,\ 7.7,\ 9.0,\ 8.7,\ 8.7,\ 4.8,\ 4.5,\ 5.1,\ 2.9$ & 388 \\
+148.8 / 103.3 / 65.1  & $3.0,\ 4.9,\ 5.1,\ 10.4,\ 16.2,\ 18.4,\ 28.0,\ 38.2,\ 53.0$ & 5819 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item The true beam still misses by about $1\sigma$ per sensor (the noise; a score
+      near 9 is expected for 9 sensors). The second guess has zone 1 too stiff and
+      zone 2 too soft; the errors cancel, so it scores only 20: the neighbour
+      trade-off seen from one solve. With $\log p = -\tfrac12\,\text{score}$, the
+      truth is about $800\times$ more likely than the second guess.
+\end{itemize}
+
+\head{Where the free-body reasoning is used}
+\begin{itemize}
+\item As a \emph{hand check}, in \code{analysis/beam\_theory.py}. Statics gives the
+      internal forces, $M(x)=F(L-x)$ in bending and $N(x)=F$ axially; integrating
+      $\kappa = M/(E_kI)$ twice, or $\varepsilon = N/(E_kA)$ once, gives the
+      displacements for any $\bm\alpha$. It agrees with Kratos to about 2\,\% away
+      from the clamp and the loaded edge.
+\item It produced the explanations in Sections~\ref{sec:bending}
+      and~\ref{sec:axial}: the zone shares of the tip value, the per-sensor
+      sensitivities, the damage needed for a $3\sigma$ signal, and the information
+      strengths.
+\item It gives an independent check of the sampler. Linearising
+      $\mathbf u(\bm\alpha)$ around the truth gives the Gaussian estimate
+      $\bm\Sigma \approx (\mathbf J^{\top}\mathbf J/\sigma^2)^{-1}$:
+\end{itemize}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Posterior SD of $\alpha$ and correlations: SMC (Kratos) against the
+linearised beam-theory estimate.}
+\label{tab:check}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Load & & SD $\alpha_1 / \alpha_2 / \alpha_3$ & $\rho_{12} / \rho_{13} / \rho_{23}$ & \\
+\midrule
+Bending & SMC         & $0.058 / 0.260 / 0.449$ & $-0.81 / +0.43 / -0.61$ & \\
+        & Beam theory & $0.065 / 0.237 / 0.723$ & $-0.92 / +0.60 / -0.84$ & \\
+\midrule
+Axial   & SMC         & $0.051 / 0.062 / 0.039$ & $-0.80 / +0.23 / -0.61$ & \\
+        & Beam theory & $0.045 / 0.054 / 0.042$ & $-0.77 / +0.16 / -0.60$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{analysis}
+\textbf{Free-body reasoning.}
+\begin{itemize}
+\item Not part of the inference: Kratos solves the whole beam for every guess, so the
+      method extends unchanged to other loads, geometries and more zones.
+\item Used to understand and check the results. In the axial case the beam-theory
+      widths and correlations match SMC; in bending zone 3's beam-theory SD ($0.72$)
+      exceeds what the prior allows, so the SMC posterior stays close to the prior
+      (SD $0.45$ against $0.52$ for the uniform prior on $[0.2,\,2.0]$).
+\end{itemize}
+\end{analysis}
+
+
+% =============================================================================
+\clearpage
+\section{All runs}
+\label{sec:allruns}
+
+\begin{center}\small
+\captionof{table}{All multi-zone runs. Mean $E$ (SD $E$) in GPa per zone,
+$E_{\mathrm{ref}}=206.9$\,GPa. Solve counts are Kratos solves for the inference only.}
+\label{tab:all}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Stage / method & Zone 1 & Zone 2 & Zone 3 & Kratos solves \\
+\midrule
+Prescribed stiffness & 206.9 & 180.0 & 150.0 & --- \\
+Population: realised (1000) & 207.13 (21.07) & 179.82 (20.28) & 150.09 (20.66) & --- \\
+Population: harmonic mean & 204.96 & 177.48 & 147.17 & --- \\
+\midrule
+One specimen, bending$^{a}$      & 206.27 (11.91) & 197.21 (53.79) & 198.27 (92.83) & 13,000 \\
+One specimen, axial$^{a}$        & 207.50 (10.58) & 181.07 (12.81) & 149.26 (8.12)  & 16,000 \\
+\midrule
+Mean-only, bending$^{a}$         & 206.91 (12.36) & 181.07 (45.61) & 226.59 (106.01) & 13,000 \\
+Mean-only, axial$^{a}$           & 206.01 (9.63)  & 178.75 (11.57) & 146.86 (7.57)   & 16,000 \\
+Gauss--Hermite check, axial$^{b}$ & 206.15 (21.28) & 182.31 (20.70) & 149.85 (20.61)  & 112,000 \\
+Hierarchical surrogate, axial$^{b}$ & 207.42 (21.44) & 179.30 (20.13) & 150.37 (20.42) & 90$^{c}$ \\
+\bottomrule
+\end{tabular}%
+}
+
+\vspace{3pt}
+\parbox{\textwidth}{\footnotesize
+$^{a}$\,SD is posterior uncertainty about one (effective) stiffness, not a population SD.\quad
+$^{b}$\,SD is the recovered population SD.\\
+$^{c}$\,1 base $+$ 27 single-zone $+$ 32 pair training $+$ 30 check solves; 0 while sampling.
+All population cases also need 1000 solves to create the specimens.}
+\end{center}
+
+\begin{itemize}
+\item Compare each row with its own target: one specimen with the prescribed $E$,
+      mean-only with the harmonic mean, Gauss--Hermite with the given population,
+      and the hierarchical run with the realised population.
+\item Bending fails in zones 2 and 3 in both the single and the mean-only run;
+      all axial runs recover every zone.
+\end{itemize}
+
+\end{document}

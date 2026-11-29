@@ -1,0 +1,19 @@
+run,case,zone,E_prescribed_GPa,E_target_GPa,E_recovered_GPa,E_sd_GPa,E_p2.5_GPa,E_p97.5_GPa,spread_sd_E_GPa,kratos_solves
+"1 beam, bending",beam_3_zones,1,206.9,206.9,206.27,11.91,184.99,230.13,,13000
+"1 beam, bending",beam_3_zones,2,180.0,180.0,197.21,53.79,134.95,344.09,,13000
+"1 beam, bending",beam_3_zones,3,150.0,150.0,198.27,92.83,58.59,387.71,,13000
+"1 beam, axial",beam_3_zones_axial,1,206.9,206.9,207.5,10.58,189.57,229.16,,16000
+"1 beam, axial",beam_3_zones_axial,2,180.0,180.0,181.07,12.81,157.43,207.35,,16000
+"1 beam, axial",beam_3_zones_axial,3,150.0,150.0,149.26,8.12,135.72,167.29,,16000
+"mean-only, bending",beam_3_zones_population,1,206.9,204.96,206.91,12.36,183.77,231.61,,13000
+"mean-only, bending",beam_3_zones_population,2,180.0,177.48,181.07,45.61,129.44,317.95,,13000
+"mean-only, bending",beam_3_zones_population,3,150.0,147.17,226.59,106.01,58.12,396.0,,13000
+"mean-only, axial",beam_3_zones_axial_population,1,206.9,204.96,206.01,9.63,188.33,224.99,,16000
+"mean-only, axial",beam_3_zones_axial_population,2,180.0,177.48,178.75,11.57,158.88,203.77,,16000
+"mean-only, axial",beam_3_zones_axial_population,3,150.0,147.17,146.86,7.57,133.5,163.34,,16000
+"Gauss–Hermite, axial",beam_3_zones_axial_hermite,1,206.9,206.9,206.15,,,,21.28,112000
+"Gauss–Hermite, axial",beam_3_zones_axial_hermite,2,180.0,180.0,182.31,,,,20.7,112000
+"Gauss–Hermite, axial",beam_3_zones_axial_hermite,3,150.0,150.0,149.85,,,,20.61,112000
+"hierarchical, axial",beam_3_zones_axial_hierarchical,1,206.9,207.13,207.42,0.79,205.95,209.02,21.44,90
+"hierarchical, axial",beam_3_zones_axial_hierarchical,2,180.0,179.82,179.3,0.81,177.72,180.82,20.13,90
+"hierarchical, axial",beam_3_zones_axial_hierarchical,3,150.0,150.09,150.37,0.76,148.95,151.95,20.42,90

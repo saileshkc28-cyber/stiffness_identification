@@ -1,0 +1,8 @@
+\contentsline {section}{\numberline {1}Model and code}{1}{section.1}%
+\contentsline {section}{\numberline {2}Single realisation: bending}{2}{section.2}%
+\contentsline {section}{\numberline {3}Single realisation: axial}{4}{section.3}%
+\contentsline {section}{\numberline {4}Population: mean-only}{5}{section.4}%
+\contentsline {section}{\numberline {5}Population: Gauss--Hermite check}{7}{section.5}%
+\contentsline {section}{\numberline {6}Additive surrogate}{8}{section.6}%
+\contentsline {section}{\numberline {7}Hierarchical population inference}{10}{section.7}%
+\contentsline {section}{\numberline {8}Comparison}{12}{section.8}%

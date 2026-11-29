@@ -15,6 +15,18 @@ def locate(model_part, sensors):
         px, py = s["location"][0], s["location"][1]
         for elem in model_part.Elements:
             nodes = list(elem.GetGeometry())
+            if len(nodes) == 2:
+                # line element (beam, truss): position t along the segment, weights 1-t and t
+                a = np.array([nodes[0].X0, nodes[0].Y0])
+                ab = np.array([nodes[1].X0, nodes[1].Y0]) - a
+                t = float((np.array([px, py]) - a) @ ab / (ab @ ab))
+                off = np.linalg.norm(a + t * ab - np.array([px, py]))
+                w = np.array([1.0 - t, t])
+                if w.min() >= -1e-10 and off <= 1e-8 * np.linalg.norm(ab):
+                    located.append((np.array([index[n.Id] for n in nodes]), w,
+                                    np.array(s["direction"], float)))
+                    break
+                continue
             x = np.array([n.X0 for n in nodes])
             y = np.array([n.Y0 for n in nodes])
             det = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2])
