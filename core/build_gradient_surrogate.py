@@ -46,6 +46,8 @@ print(f"Kratos {kratos_version}; sensitivity by {method}")
 
 sens = AdjointSensitivity(settings, method)
 zone_names, sensor_names = sens.zone_names, sens.sensor_names
+if sens.adjoint_model:
+    print(f"adjoint model: {sens.adjoint_model}")
 n_zones = sens.n_zones
 
 anchor = np.array(cfg["anchor"], float)
@@ -62,7 +64,8 @@ for name in ("surrogate.joblib", "check_runs.csv"):
         print(f"removed old {stale}")
 
 report = {"method": "gradient: u_i = sum_z c_iz / alpha_z, c from the slopes at the anchor",
-          "sensitivity": method, "kratos_version": kratos_version,
+          "sensitivity": method, "adjoint_model": sens.adjoint_model,
+          "kratos_version": kratos_version,
           "zone_names": zone_names, "sensor_names": sensor_names,
           "anchor": anchor.tolist(), "alpha_low": lo.tolist(), "alpha_high": hi.tolist(),
           "sigma": sigma, "n_check": cfg["n_check"], "gate_error_over_sigma": gate,
@@ -72,15 +75,16 @@ report = {"method": "gradient: u_i = sum_z c_iz / alpha_z, c from the slopes at 
 def finish(n_check_solves=0):
     """Solve counts into the report, then write it."""
     solves = {**sens.counts(), "check": n_check_solves}
-    if sum(v for k, v in solves.items() if k != "adjoint") != sens.fm.n_solves:
+    if sum(v for k, v in solves.items() if k != "adjoint") != sens.n_forward_solves():
         raise RuntimeError(f"solve counts {solves} do not add up to the forward model's "
-                           f"{sens.fm.n_solves}")
+                           f"{sens.n_forward_solves()}")
     report["solves"] = solves
     report["kratos_solves"] = sum(solves.values())
     sens.Finalize()
     with open(os.path.join(OUTPUT, "report.json"), "w") as f:
         json.dump(report, f, indent=2)
-    print(f"\n{report['kratos_solves']} Kratos solves: {solves['primal']} primal, "
+    print(f"\n{report['kratos_solves']} Kratos solves: {solves['primal']} primal"
+          + (" (one of the 3D twin)" if sens.twin is not None else "") + ", "
           f"{solves['adjoint']} adjoint, {solves['finite_difference']} finite difference, "
           f"{solves['check']} check runs")
     print(f"written: {OUTPUT}")

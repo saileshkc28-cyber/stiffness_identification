@@ -1,0 +1,23 @@
+{
+  "n_samples": 1000,
+  "seed": 20260802,
+  "sigma": 3.134920634920666e-05,
+  "n_forward_solves": 1000,
+  "alpha_target_mean": [
+    1.0,
+    0.6
+  ],
+  "alpha_target_std": 0.1,
+  "alpha_realised_mean": [
+    0.9995261157450644,
+    0.5972313095469272
+  ],
+  "alpha_realised_std": [
+    0.09893384052420827,
+    0.09928278799727457
+  ],
+  "alpha_harmonic_mean": [
+    0.9896716887785217,
+    0.5796929193269665
+  ]
+}
