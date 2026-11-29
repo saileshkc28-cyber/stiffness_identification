@@ -43,8 +43,11 @@ if not os.path.exists(surrogate_file):
     raise RuntimeError(f"no surrogate at {surrogate_file}: run the surrogate stage first")
 surrogate = joblib.load(surrogate_file)
 n_zones = len(surrogate.zone_names)
-lo = np.array([c.e_min / c.e_scale for c in surrogate.curves])
-hi = np.array([c.e_max / c.e_scale for c in surrogate.curves])
+if hasattr(surrogate, "alpha_low"):      # gradient surrogate
+    lo, hi = np.asarray(surrogate.alpha_low, float), np.asarray(surrogate.alpha_high, float)
+else:
+    lo = np.array([c.e_min / c.e_scale for c in surrogate.curves])
+    hi = np.array([c.e_max / c.e_scale for c in surrogate.curves])
 inside = 1e-6 * (hi - lo)
 
 # observations only: the u_hat columns, in the surrogate's sensor order
@@ -69,12 +72,15 @@ alpha = np.tile(surrogate.anchor, (n_spec, 1))
 h = 1e-4
 for iteration in range(50):
     u = surrogate.predict(alpha)
-    J = np.empty((n_spec, n_sens, n_zones))
-    for z in range(n_zones):
-        step = np.where(alpha[:, z] + h > hi[z], -h, h)
-        shifted = alpha.copy()
-        shifted[:, z] += step
-        J[:, :, z] = (surrogate.predict(shifted) - u) / step[:, None]
+    if hasattr(surrogate, "jacobian"):    # exact slopes
+        J = surrogate.jacobian(alpha)
+    else:
+        J = np.empty((n_spec, n_sens, n_zones))
+        for z in range(n_zones):
+            step = np.where(alpha[:, z] + h > hi[z], -h, h)
+            shifted = alpha.copy()
+            shifted[:, z] += step
+            J[:, :, z] = (surrogate.predict(shifted) - u) / step[:, None]
     JTJ = np.einsum("nsz,nsy->nzy", J, J)
     JTr = np.einsum("nsz,ns->nz", J, Y - u)
     delta = np.linalg.solve(JTJ, JTr[..., None])[..., 0]
@@ -171,6 +177,13 @@ summary = {"parameters": names, "posterior": stats, "best_fit_spread": naive,
            "tempering_q": np.asarray(sampler.q).ravel().tolist(),
            "n_likelihood_calls": n_calls, "n_forward_solves": 0,
            "n_specimens": n_spec, "sigma": sigma}
+report_file = os.path.join("output", "surrogate", "report.json")
+if os.path.exists(report_file):
+    with open(report_file) as f:
+        report = json.load(f)
+    if "solves" in report:                # solve counts by type, gradient surrogate only
+        summary["surrogate_solves"] = report["solves"]
+        summary["surrogate_kratos_solves"] = report["kratos_solves"]
 truth_file = "../damaged_system/population_summary.json"
 truth = None
 if os.path.exists(truth_file):
