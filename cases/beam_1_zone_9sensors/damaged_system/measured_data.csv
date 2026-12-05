@@ -1,0 +1,10 @@
+#,type,name,location_0,location_1,location_2,value
+1,displacement_sensor,disp_y_1,0.1111111111,0.05,0.0,-7.1451770167507286e-08
+2,displacement_sensor,disp_y_2,0.2222222222,0.05,0.0,-1.6799137844456872e-07
+3,displacement_sensor,disp_y_3,0.3333333333,0.05,0.0,-2.4666528211771017e-07
+4,displacement_sensor,disp_y_4,0.4444444444,0.05,0.0,-4.8278456695949942e-07
+5,displacement_sensor,disp_y_5,0.5555555556,0.05,0.0,-7.7126193607137133e-07
+6,displacement_sensor,disp_y_6,0.6666666667,0.05,0.0,-9.4515788141920673e-07
+7,displacement_sensor,disp_y_7,0.7777777778,0.05,0.0,-1.2527270788381699e-06
+8,displacement_sensor,disp_y_8,0.8888888889,0.05,0.0,-1.6028711316789712e-06
+9,displacement_sensor,disp_y_9,1.0,0.05,0.0,-1.8793384141315986e-06
