@@ -1,0 +1,426 @@
+{
+    "list_of_sensors": [
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                10.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_x_1",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                30.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_x_2",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                50.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_x_3",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                10.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_x_4",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                30.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_x_5",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                50.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_x_6",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                10.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_y_1",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                30.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_y_2",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                50.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_y_3",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                10.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_y_4",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                30.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_y_5",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                50.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_y_6",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                10.0,
+                15.0,
+                0.0
+            ],
+            "name": "disp_x_7",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                20.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_x_8",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                50.0,
+                15.0,
+                0.0
+            ],
+            "name": "disp_x_9",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                20.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_x_10",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                40.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_x_11",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                40.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_x_12",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                20.001,
+                15.0,
+                0.0
+            ],
+            "name": "disp_x_13",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                1.0,
+                0.0,
+                0.0
+            ],
+            "location": [
+                40.0,
+                15.0,
+                0.0
+            ],
+            "name": "disp_x_14",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                10.0,
+                15.0,
+                0.0
+            ],
+            "name": "disp_y_7",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                20.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_y_8",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                50.0,
+                15.0,
+                0.0
+            ],
+            "name": "disp_y_9",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                20.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_y_10",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                40.0,
+                25.0,
+                0.0
+            ],
+            "name": "disp_y_11",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                40.0,
+                5.0,
+                0.0
+            ],
+            "name": "disp_y_12",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                20.001,
+                15.0,
+                0.0
+            ],
+            "name": "disp_y_13",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        },
+        {
+            "direction": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "location": [
+                40.0,
+                15.0,
+                0.0
+            ],
+            "name": "disp_y_14",
+            "type": "displacement_sensor",
+            "weight": 2e12
+        }
+
+    ]
+}
